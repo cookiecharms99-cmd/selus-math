@@ -1,5 +1,7 @@
 #ifndef vector_hpp
 #define vector_hpp
+#include <concepts>
+#include <complex>
 #include <initializer_list>
 #include <iostream>
 #include <span>
@@ -7,8 +9,26 @@
 #include <type_traits>
 #include <vector>
 namespace selus {
+// helpers for checking cmplex or not
+//
 
-template <typename T = double> class Vector {
+// Concept of a scalar to set up templates better :D | Vector<T> must have these properties.
+template <typename T> 
+  concept Scalar = requires(T a, T b)
+  {
+    {a + b} -> std::convertible_to<T>;
+    {a-b} -> std::convertible_to<T>;
+    {a*b} -> std::convertible_to<T>;
+    {a/b} -> std::convertible_to<T>;
+
+    T{0};
+  };
+
+template <typename T> struct is_complex : std::false_type {};
+
+template <typename U> struct is_complex<std::complex<U>> : std::true_type {};
+
+template <Scalar T > class Vector {
 
   std::vector<T> elements{};
 
@@ -48,8 +68,9 @@ public:
   //
   //
   // Math functions! -----------------
-  T squared_norm() const; // hmmm... cookie is confused :O | complex should have
-                          // a separate implementation for this to work
+  auto squared_norm() const; // hmmm... cookie is confused :O | complex should
+                             // have a separate implementation for this to work
+  auto norm() const;
 };
 
 // External vector operations.
@@ -60,48 +81,49 @@ public:
  */
 // Operators!--------------------------------------------------------
 
-// Vector operations---------
-template <typename T> Vector<T> operator+(Vector<T> v1, const Vector<T> &v2);
 
-template <typename T> Vector<T> operator-(Vector<T> v1, const Vector<T> &v2);
+// Vector operations---------
+template <Scalar T> Vector<T> operator+(Vector<T> v1, const Vector<T> &v2);
+
+template <Scalar T> Vector<T> operator-(Vector<T> v1, const Vector<T> &v2);
 
 // Define these ones element wise
 //
-// template <typename T> Vector<T> operator*(Vector<T> v1, const Vector<T> &v2);
+// template <Scalar T> Vector<T> operator*(Vector<T> v1, const Vector<T> &v2);
 
-// template <typename T> Vector<T> operator/(Vector<T> v1, const Vector<T> &v2);
+// template <Scalar T> Vector<T> operator/(Vector<T> v1, const Vector<T> &v2);
 
 //---------------------------
 
 // Scalar operations! --------
 //
-template <typename T>
+template <Scalar T>
 Vector<T> operator*(Vector<T> v, std::type_identity_t<T> scalar);
-template <typename T>
+template <Scalar T>
 Vector<T> operator*(std::type_identity_t<T> scalar, Vector<T> v);
 
-template <typename T>
+template <Scalar T>
 Vector<T> operator/(Vector<T> v, std::type_identity_t<T> scalar);
 //-----------------------------
 
 // ------------------------------------------------------------------
-template <typename T> T dot(const Vector<T> &v1, const Vector<T> &v2);
+template <Scalar T> T dot(const Vector<T> &v1, const Vector<T> &v2);
 
 // ------------ Implementations ------------------------
 //
 //
 //
-template <typename T> T &Vector<T>::operator[](std::size_t idx) {
+template <Scalar T> T &Vector<T>::operator[](std::size_t idx) {
   return elements[idx];
 }
-template <typename T> const T &Vector<T>::operator[](std::size_t idx) const {
+template <Scalar T> const T &Vector<T>::operator[](std::size_t idx) const {
   return elements[idx];
 }
-template <typename T> bool Vector<T>::operator==(const Vector &other) const {
+template <Scalar T> bool Vector<T>::operator==(const Vector &other) const {
   return elements == other.elements;
 }
 // With vectors -------------
-template <typename T> Vector<T> &Vector<T>::operator+=(const Vector<T> &other) {
+template <Scalar T> Vector<T> &Vector<T>::operator+=(const Vector<T> &other) {
 
   std::size_t my_size = std::size(elements), other_size = other.size();
   if (my_size != other_size) {
@@ -114,7 +136,7 @@ template <typename T> Vector<T> &Vector<T>::operator+=(const Vector<T> &other) {
   return *this;
 }
 
-template <typename T> Vector<T> &Vector<T>::operator-=(const Vector<T> &other) {
+template <Scalar T> Vector<T> &Vector<T>::operator-=(const Vector<T> &other) {
 
   std::size_t my_size = std::size(elements), other_size = other.size();
   if (my_size != other_size) {
@@ -127,10 +149,11 @@ template <typename T> Vector<T> &Vector<T>::operator-=(const Vector<T> &other) {
   return *this;
 }
 
-// -------------------------------
+// -------Scalar
 
 // With scalars -----------------
-template <typename T> Vector<T> &Vector<T>::operator*=(T scalar) {
+template <Scalar T>
+Vector<T> &Vector<T>::operator*=(T  scalar) {
   for (std::size_t i{}; i < size(); ++i) {
 
     elements[i] *= scalar;
@@ -138,7 +161,7 @@ template <typename T> Vector<T> &Vector<T>::operator*=(T scalar) {
   return *this;
 }
 
-template <typename T> Vector<T> &Vector<T>::operator/=(T scalar) {
+template <Scalar T> Vector<T> &Vector<T>::operator/=(T scalar) {
   for (std::size_t i{}; i < size(); ++i) {
 
     elements[i] /= scalar;
@@ -151,18 +174,21 @@ template <typename T> Vector<T> &Vector<T>::operator/=(T scalar) {
 // not in place operations-------------------------
 // With scalars ------------
 //
-template <typename T> Vector<T> operator*(Vector<T> v, T scalar) {
+template <Scalar T>
+Vector<T> operator*(Vector<T> v, std::type_identity_t<T> scalar) {
   v *= scalar;
   return v;
 }
-template <typename T> Vector<T> operator*(T scalar, Vector<T> v) {
+template <Scalar T>
+Vector<T> operator*(std::type_identity_t<T> scalar, Vector<T> v) {
   v *= scalar;
   return v;
 }
 
 // personal arbitrary choice but perhaps 1 / v is potentially dubious, but idk
 // lol :3
-template <typename T> Vector<T> operator/(Vector<T> v, T scalar) {
+template <Scalar T>
+Vector<T> operator/(Vector<T> v, std::type_identity_t<T> scalar) {
   v /= scalar;
   return v;
 }
@@ -175,11 +201,11 @@ template <typename T> Vector<T> operator/(Vector<T> v, T scalar) {
 //-----------------------
 
 // With vectors-----------
-template <typename T> Vector<T> operator-(Vector<T> v1, const Vector<T> &v2) {
+template <Scalar T> Vector<T> operator-(Vector<T> v1, const Vector<T> &v2) {
   v1 -= v2;
   return v1;
 }
-template <typename T> Vector<T> operator+(Vector<T> v1, const Vector<T> &v2) {
+template <Scalar T> Vector<T> operator+(Vector<T> v1, const Vector<T> &v2) {
   v1 += v2;
   return v1;
 }
@@ -188,24 +214,24 @@ template <typename T> Vector<T> operator+(Vector<T> v1, const Vector<T> &v2) {
 //
 // --------------------------------------------------------------------------------
 
-template <typename T> std::size_t Vector<T>::size() const {
+template <Scalar T> std::size_t Vector<T>::size() const {
   return std::size(elements);
 }
 // Constructors
-template <typename T> Vector<T>::Vector() { elements = std::vector<T>{}; }
-template <typename T>
+template <Scalar T> Vector<T>::Vector() { elements = std::vector<T>{}; }
+template <Scalar T>
 Vector<T>::Vector(std::size_t len)
 
     : elements(len) {};
 
-template <typename T> Vector<T>::Vector(std::vector<T> input_elements) {
+template <Scalar T> Vector<T>::Vector(std::vector<T> input_elements) {
   elements = input_elements;
 }
 
-template <typename T>
+template <Scalar T>
 Vector<T>::Vector(std::initializer_list<T> values) : elements(values) {}
 
-template <typename T> void Vector<T>::print_vector() {
+template <Scalar T> void Vector<T>::print_vector() {
 
   std::cout << "[";
   if (size() != 0) {
@@ -218,21 +244,37 @@ template <typename T> void Vector<T>::print_vector() {
 }
 
 // Function Operations
-template <typename T> T dot(const Vector<T> &v1, const Vector<T> &v2) {
+template <Scalar T> T dot(const Vector<T> &v1, const Vector<T> &v2) {
   std::size_t size1 = v1.size(), size2 = v2.size();
   // Perhaps there's a way to create custom exceptions idk
   if (size1 != size2) {
     throw std::invalid_argument("Eep the dimensions need to agree! aaaaah\n");
   }
   T prod{0};
-  for (std::size_t i{}; i < size1; i++) {
-    prod += v1[i] * v2[i];
+  for (std::size_t i = 0; i < size1; ++i) {
+    if constexpr (is_complex<T>::value) {
+      prod += std::conj(v1[i]) * v2[i];
+    } else {
+      prod += v1[i] * v2[i];
+    }
   }
   return prod;
 }
 
-template <typename T> T Vector<T>::squared_norm() const {
-  return dot(*this, *this);
+template <Scalar T> auto Vector<T>::squared_norm() const {
+  if constexpr (is_complex<T>::value) {
+    return dot(*this, *this).real();
+  } else {
+    return dot(*this, *this);
+  }
+}
+
+template <Scalar T> auto Vector<T>::norm() const {
+  return std::sqrt(Vector<T>::squared_norm());
+}
+
+template <Scalar T> auto distance(const Vector<T> &a, const Vector<T> &b) {
+  return (a - b).norm();
 }
 
 } // namespace selus

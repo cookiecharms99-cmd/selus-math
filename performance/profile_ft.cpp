@@ -5,7 +5,7 @@
 #include <selus/fft.hpp>
 #include <selus/matrix.hpp>
 #include <selus/vector.hpp>
-
+using namespace selus;
 double test_dft(std::size_t N) {
   Vector<std::complex<double>> v(N), u(N);
 

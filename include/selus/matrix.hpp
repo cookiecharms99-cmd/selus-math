@@ -1,6 +1,6 @@
 #pragma once
-
 #include "vector.hpp"
+#include <concepts>
 #include <cstddef>
 #include <initializer_list>
 #include <iostream>
@@ -11,7 +11,19 @@
 #include <vector>
 namespace selus {
 
-template <typename T = double> class Matrix {
+// template <typename T>
+// concept Scalar = requires(T a, T b)
+// {
+//
+//   {a + b} -> std::convertible_to<T>;
+//   {a-b}   -> std::convertible_to<T>;
+//   {a*b}   -> std::convertible_to<T>;
+//   {a / b} -> std::convertible_to<T>;
+//
+//   T{0};
+// };
+//
+template <Scalar T = double> class Matrix {
   std::size_t n_rows{0};
   std::size_t n_cols{0};
   std::vector<T> elements{};
@@ -177,54 +189,54 @@ public:
     }
   }
 
-  // TODO: determinant(), trace(), frobenius_norm(), eigenvalues/vectors
+  // TODO: determinant(), trace(), eigenvalues/vectors
 }; // namespace selus
 
 // Free binary operators ------------------------------------------------------
-template <typename T> Matrix<T> operator+(Matrix<T> m1, const Matrix<T> &m2) {
+template <Scalar T> Matrix<T> operator+(Matrix<T> m1, const Matrix<T> &m2) {
   m1 += m2;
   return m1;
 }
 
-template <typename T> Matrix<T> operator-(Matrix<T> m1, const Matrix<T> &m2) {
+template <Scalar T> Matrix<T> operator-(Matrix<T> m1, const Matrix<T> &m2) {
   m1 -= m2;
   return m1;
 }
 
-template <typename T> Matrix<T> operator*(Matrix<T> m1, const Matrix<T> &m2) {
+template <Scalar T> Matrix<T> operator*(Matrix<T> m1, const Matrix<T> &m2) {
   m1 *= m2;
   return m1;
 }
 
-template <typename T> Matrix<T> elem_mul(Matrix<T> m1, const Matrix<T> &m2) {
+template <Scalar T> Matrix<T> elem_mul(Matrix<T> m1, const Matrix<T> &m2) {
   m1.elem_mul(m2);
   return m1;
 }
 
-template <typename T>
+template <Scalar T>
 Matrix<T> operator*(Matrix<T> m, const std::type_identity_t<T> &scalar) {
   m *= scalar;
   return m;
 }
 
-template <typename T>
+template <Scalar T>
 Matrix<T> operator*(const std::type_identity_t<T> &scalar, Matrix<T> m) {
   m *= scalar;
   return m;
 }
 
-template <typename T>
+template <Scalar T>
 Matrix<T> operator/(Matrix<T> m, const std::type_identity_t<T> &scalar) {
   m /= scalar;
   return m;
 }
 
-template <typename T>
+template <Scalar T>
 Vector<T> operator*(const Matrix<T> &m, const Vector<T> &v) {
   if (m.cols() != v.size()) {
     throw std::invalid_argument("eep dimensions much match better pls!\n");
   }
-  Vector<T> result(v.size());
+  Vector<T> result(m.rows());
   for (std::size_t i{0}; i < m.rows(); ++i) {
     for (std::size_t j{0}; j < m.cols(); ++j) {
       result[i] += m[i][j] * v[j];
@@ -232,4 +244,18 @@ Vector<T> operator*(const Matrix<T> &m, const Vector<T> &v) {
   }
   return result;
 }
+template <Scalar T> auto frobenius_norm(const Matrix<T> &m) {
+  auto result = 0;
+  for (std::size_t i = 0; i < m.rows(); ++i) {
+    for (std::size_t j = 0; j < m.cols(); ++j) {
+      if constexpr (is_complex<T>::value) {
+        result += (std::conj(m[i][j]) * (m[i][j])).real();
+      } else {
+        result += (m[i][j]) * (m[i][j]);
+      }
+    }
+  }
+  return std::sqrt(result);
+}
+
 } // namespace selus
