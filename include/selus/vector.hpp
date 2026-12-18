@@ -1,6 +1,6 @@
 #ifndef vector_hpp
 #define vector_hpp
-#include <concepts>
+#include "template_settings.hpp"
 #include <complex>
 #include <initializer_list>
 #include <iostream>
@@ -12,23 +12,10 @@ namespace selus {
 // helpers for checking cmplex or not
 //
 
-// Concept of a scalar to set up templates better :D | Vector<T> must have these properties.
-template <typename T> 
-  concept Scalar = requires(T a, T b)
-  {
-    {a + b} -> std::convertible_to<T>;
-    {a-b} -> std::convertible_to<T>;
-    {a*b} -> std::convertible_to<T>;
-    {a/b} -> std::convertible_to<T>;
+// Concept of a scalar to set up templates better :D | Vector<T> must have these
+// properties.
 
-    T{0};
-  };
-
-template <typename T> struct is_complex : std::false_type {};
-
-template <typename U> struct is_complex<std::complex<U>> : std::true_type {};
-
-template <Scalar T > class Vector {
+template <Scalar T> class Vector {
 
   std::vector<T> elements{};
 
@@ -80,7 +67,6 @@ public:
  *  v1 . v2
  */
 // Operators!--------------------------------------------------------
-
 
 // Vector operations---------
 template <Scalar T> Vector<T> operator+(Vector<T> v1, const Vector<T> &v2);
@@ -152,8 +138,7 @@ template <Scalar T> Vector<T> &Vector<T>::operator-=(const Vector<T> &other) {
 // -------Scalar
 
 // With scalars -----------------
-template <Scalar T>
-Vector<T> &Vector<T>::operator*=(T  scalar) {
+template <Scalar T> Vector<T> &Vector<T>::operator*=(T scalar) {
   for (std::size_t i{}; i < size(); ++i) {
 
     elements[i] *= scalar;

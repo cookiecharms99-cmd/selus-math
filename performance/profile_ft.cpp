@@ -6,6 +6,8 @@
 #include <selus/matrix.hpp>
 #include <selus/vector.hpp>
 using namespace selus;
+using std::chrono::steady_clock;
+
 double test_dft(std::size_t N) {
   Vector<std::complex<double>> v(N), u(N);
 
@@ -17,16 +19,16 @@ double test_dft(std::size_t N) {
     v[i] = {dist(gen), dist(gen)};
   }
 
-  auto t_0 = std::chrono::steady_clock::now();
+  auto t_0 = steady_clock::now();
   u = dft(v); // Capture result so the compiler doesn't optimize it away
-  auto t_1 = std::chrono::steady_clock::now();
+  auto t_1 = steady_clock::now();
 
   std::chrono::duration<double> dft_time = t_1 - t_0;
   std::cout << "dft time: " << dft_time.count() << " s\n";
 
-  auto t_2 = std::chrono::steady_clock::now();
+  auto t_2 = steady_clock::now();
   v = idft(u);
-  auto t_3 = std::chrono::steady_clock::now();
+  auto t_3 = steady_clock::now();
   std::chrono::duration<double> idft_time = t_3 - t_2;
   std::cout << "inv dft time: " << idft_time.count() << " s\n";
 
@@ -49,16 +51,16 @@ double test_fft(std::size_t N) {
   }
   std::span<std::complex<double>> v{vec};
 
-  auto t_0 = std::chrono::steady_clock::now();
-  fft(v); // Capture result so the compiler doesn't optimize it away
-  auto t_1 = std::chrono::steady_clock::now();
+  auto t_0 = steady_clock::now();
+  fft_inplace(v); // Capture result so the compiler doesn't optimize it away
+  auto t_1 = steady_clock::now();
 
   std::chrono::duration<double> fft_time = t_1 - t_0;
   std::cout << "fft time: " << fft_time.count() << " s\n";
 
-  auto t_2 = std::chrono::steady_clock::now();
-  ifft(v);
-  auto t_3 = std::chrono::steady_clock::now();
+  auto t_2 = steady_clock::now();
+  ifft_inplace(v);
+  auto t_3 = steady_clock::now();
   std::chrono::duration<double> ifft_time = t_3 - t_2;
   std::cout << "inv fft time: " << ifft_time.count() << " s\n";
 

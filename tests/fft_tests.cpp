@@ -1,6 +1,5 @@
 #include <cassert>
 #include <complex>
-#include <iostream>
 #include <selus/fft.hpp>
 #include <selus/matrix.hpp>
 #include <selus/vector.hpp>
@@ -34,7 +33,6 @@ int main()
 
   // Test! Im ~ m;
   Matrix D_m = I_m - m;
-  std::cout << frobenius_norm(D_m);
   assert(frobenius_norm(D_m) < (64 * 0.01));
   // Test! F_m ~ 8 * m
   auto scale = frobenius_norm(F_m) / frobenius_norm(m);

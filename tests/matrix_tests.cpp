@@ -1,11 +1,12 @@
 #include <cassert>
 #include <complex>
-#include <iostream>
 #include <selus/matrix.hpp>
 #include <selus/vector.hpp>
 #include <stdexcept>
 int main() {
   using selus::Matrix;
+  using std::complex;
+  using namespace std::complex_literals;
   // test construction
   Matrix A;
   assert((A.rows() == 0) && (A.cols() == 0) && (A.data().empty()));
@@ -47,7 +48,6 @@ int main() {
   Matrix B_copy = I2 * B;
   assert(B_copy == B);
 
-  using namespace std::complex_literals;
   Matrix<std::complex<double>> pauli_y{{0, -1.0i}, {1.0i, 0}};
   Matrix<std::complex<double>> I_2_c{{1, 0}, {0, 1}};
   assert(pauli_y * pauli_y == I_2_c);

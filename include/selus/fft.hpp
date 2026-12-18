@@ -1,4 +1,5 @@
 #include "matrix.hpp"
+#include "template_settings.hpp"
 #include "vector.hpp"
 #include <bit>
 #include <complex>
@@ -11,81 +12,92 @@ namespace selus {
 // Standard fourier transform into exp(ikx) form.
 // Makes a kernel matrix and computes the matrix product using our previous code
 // for Matrix and Vector objects! :D
-Vector<std::complex<double>> dft(Vector<std::complex<double>> x);
+template <Scalar T> auto dft(Vector<T> x) -> Vector<complex_type_t<T>>;
 
 // Same idea but for an inverse transform!
-Vector<std::complex<double>> idft(Vector<std::complex<double>> x);
+template <Scalar T> auto idft(Vector<T> x) -> Vector<complex_type_t<T>>;
 
 // Takes in an index and the total number of bits and reverses it
 // So say we had 4 on 4 bits. 0100 -> 0010. = 2. Meant for the in place radix
 // swapping fft
-std::size_t bit_reversed(std::size_t idx, std::size_t bits);
+inline std::size_t bit_reversed(std::size_t idx, std::size_t bits);
 
 // Operates on the data itself in place!
-void fft_inplace(std::span<std::complex<double>> data, bool inverse);
+template <ComplexFloat C>
+void fft_inplace(std::span<C> data, bool inverse = false);
 
 // Wrapper which operates on a Vector object, by operating on its data in place
 // and creating a new vector
-Vector<std::complex<double>> fft(Vector<std::complex<double>> v);
+
+template <Scalar T> auto fft(const Vector<T> &v) -> Vector<complex_type_t<T>>;
 
 // inverse version (just a wrapper hehe)
-void ifft_inplace(std::span<std::complex<double>> data);
+template <ComplexFloat C> void ifft_inplace(std::span<C> data);
 
 // vector wrapper version
-Vector<std::complex<double>> ifft(Vector<std::complex<double>> v);
+template <Scalar T> auto ifft(Vector<T> &v) -> Vector<complex_type_t<T>>;
 
 // 2D fft! :D
 // not sure if should call it fft overloaded or a separate fft2
-void fft_inplace(Matrix<std::complex<double>> &m);
+template <ComplexFloat C> void fft_inplace(Matrix<C> &m);
 
 // Similarly an inverse version!
-void ifft_inplace(Matrix<std::complex<double>> &m);
+template <ComplexFloat C> void ifft_inplace(Matrix<C> &m);
 
 // Create copy matrix fft
-
-Matrix<std::complex<double>> fft(Matrix<std::complex<double>> m);
+template <Scalar T> auto fft(const Matrix<T> &m) -> Matrix<complex_type_t<T>>;
 
 // Create copy matrix ifft
-
-Matrix<std::complex<double>> ifft(Matrix<std::complex<double>> m);
+template <Scalar T> auto ifft(const Matrix<T> &m) -> Matrix<complex_type_t<T>>;
 // ------------------------------------ Implementations
-
-Vector<std::complex<double>> dft(selus::Vector<std::complex<double>> x) {
-
+template <Scalar T> auto dft(const Vector<T> &x) -> Vector<complex_type_t<T>> {
+  using C = complex_type_t<T>;
+  using R = real_type_t<T>;
   std::size_t N = x.size();
 
   // make the exponential kernel!
   //
   //
-  Matrix<std::complex<double>> kernel(N, N);
+  Matrix<C> kernel(N, N);
+  Vector<C> x_complex(N);
+  for (std::size_t n = 0; n < N; ++n) {
+    x_complex[n] = static_cast<C>(x[n]);
+  }
+
   for (std::size_t n{}; n < N; ++n) {
     for (std::size_t k{}; k < N; ++k) {
-      double angle = -2.0 * k * n * std::numbers::pi / N;
-      kernel[k][n] = std::exp(std::complex<double>(0.0, angle));
+      R angle = -2.0 * k * n * std::numbers::pi_v<R> / N;
+      kernel[k][n] = std::polar(R{1}, angle);
     }
   }
-  return kernel * x;
+  return kernel * x_complex;
 }
+template <Scalar T> auto idft(const Vector<T> &x) -> Vector<complex_type_t<T>> {
 
-Vector<std::complex<double>> idft(Vector<std::complex<double>> x) {
-
+  using C = complex_type_t<T>;
+  using R = real_type_t<T>;
   std::size_t N = x.size();
-
+  const R inv_N = R{1} / static_cast<R>(N);
   // make the exponential kernel!
   //
   //
-  Matrix<std::complex<double>> kernel(N, N);
+  Matrix<C> kernel(N, N);
+  Vector<C> x_complex(N);
   for (std::size_t n = 0; n < N; ++n) {
-    for (std::size_t k = 0; k < N; ++k) {
-      double angle = 2.0 * k * n * std::numbers::pi / N;
-      kernel[k][n] = std::exp(std::complex<double>(0.0, angle)) * 1.0 /
-                     (static_cast<double>(N));
+    x_complex[n] = static_cast<C>(x[n]);
+  }
+
+  for (std::size_t n{}; n < N; ++n) {
+    for (std::size_t k{}; k < N; ++k) {
+      R angle = 2.0 * k * n * std::numbers::pi_v<R> / N;
+      kernel[k][n] = std::polar(inv_N, angle);
     }
   }
-  return kernel * x;
+
+  return kernel * x_complex;
 }
 
-std::size_t bit_reversed(std::size_t idx, std::size_t bits) {
+inline std::size_t bit_reversed(std::size_t idx, std::size_t bits) {
   std::size_t rev{0};
   for (std::size_t i{0}; i < bits; ++i) {
     rev <<= 1;
@@ -94,9 +106,8 @@ std::size_t bit_reversed(std::size_t idx, std::size_t bits) {
   }
   return rev;
 }
-
-void fft_inplace(std::span<std::complex<double>> data, bool inverse = false) {
-
+template <ComplexFloat C> void fft_inplace(std::span<C> data, bool inverse) {
+  using R = real_type_t<C>;
   std::size_t n = data.size();
   if (!std::has_single_bit(n)) {
     throw std::invalid_argument("FFT size must be a power of 2 :D");
@@ -117,14 +128,14 @@ void fft_inplace(std::span<std::complex<double>> data, bool inverse = false) {
   for (std::size_t length{2}; length <= n; length <<= 1) {
     std::size_t half = length >> 1;
 
-    double angle = -2.0 * std::numbers::pi / length;
+    R angle = -2.0 * std::numbers::pi_v<R> / length;
     if (inverse) {
       angle *= -1;
     }
-    std::complex<double> w_step = std::polar(1.0, angle);
+    C w_step = std::polar(R{1.0}, angle);
 
     for (std::size_t i{0}; i < n; i += length) {
-      std::complex<double> w = 1.0;
+      C w{R{1}, R{0}};
       for (std::size_t j{0}; j < half; ++j) {
         auto u = data[i + j];
         auto v = w * data[i + j + half];
@@ -135,28 +146,43 @@ void fft_inplace(std::span<std::complex<double>> data, bool inverse = false) {
     }
   }
 }
-
-void ifft_inplace(std::span<std::complex<double>> data) {
+template <ComplexFloat C> void ifft_inplace(std::span<C> data) {
+  using R = real_type_t<C>;
   fft_inplace(data, true);
-  std::size_t n = data.size();
-  for (std::size_t i{0}; i < n; ++i) {
-    data[i] /= n;
+  const R scale = static_cast<R>(data.size());
+  for (auto &val : data) {
+    val /= scale;
   }
 }
 
 // Create new fft'd vector
-
-Vector<std::complex<double>> fft(Vector<std::complex<double>> v) {
+template <ComplexFloat C> Vector<std::complex<double>> fft(Vector<C> v) {
   fft_inplace(v.span()); // calls your existing span version on the copy!
   return v;              // hands back the transformed Vector
 }
 
-Vector<std::complex<double>> ifft(Vector<std::complex<double>> v) {
-  ifft_inplace(v.span()); // calls your existing span version on the copy!
-  return v;               // hands back the transformed Vector
+template <Scalar T> auto fft(const Vector<T> &v) -> Vector<complex_type_t<T>> {
+  using C = complex_type_t<T>;
+  Vector<C> out(v.size());
+
+  for (std::size_t i = 0; i < out.size(); ++i) {
+    out[i] = static_cast<C>(v[i]);
+  }
+  fft_inplace(out.span());
+  return out;
 }
 
-void fft_inplace(Matrix<std::complex<double>> &m) {
+template <Scalar T> auto ifft(const Vector<T> &v) -> Vector<complex_type_t<T>> {
+  using C = complex_type_t<T>;
+  Vector<C> out(v.size());
+  for (std::size_t i = 0; i < out.size(); ++i) {
+    out[i] = static_cast<C>(v[i]);
+  }
+  ifft_inplace(out.span());
+  return out;
+}
+
+template <ComplexFloat C> void fft_inplace(Matrix<C> &m) {
   std::size_t r = m.rows(), c = m.cols();
 
   if (!std::has_single_bit(r) || !std::has_single_bit(c)) {
@@ -173,7 +199,7 @@ void fft_inplace(Matrix<std::complex<double>> &m) {
   m = m.transpose();
 }
 
-void ifft_inplace(Matrix<std::complex<double>> &m) {
+template <ComplexFloat C> void ifft_inplace(Matrix<C> &m) {
   std::size_t r = m.rows(), c = m.cols();
   if (!std::has_single_bit(r) || !std::has_single_bit(c)) {
     throw std::invalid_argument("FFT size must be a power of 2 :D");
@@ -189,15 +215,26 @@ void ifft_inplace(Matrix<std::complex<double>> &m) {
   }
   m = m.transpose();
 }
-
-Matrix<std::complex<double>> fft(Matrix<std::complex<double>> m) {
-  fft_inplace(m);
-  return m;
+template <Scalar T> auto fft(const Matrix<T> &m) -> Matrix<complex_type_t<T>> {
+  using C = complex_type_t<T>;
+  Matrix<C> out(m.rows(), m.cols());
+  for (std::size_t i = 0; i < m.rows(); ++i) {
+    for (std::size_t j = 0; j < m.cols(); ++j) {
+      out[i][j] = static_cast<C>(m[i][j]);
+    }
+  }
+  fft_inplace(out);
+  return out;
 }
-
-Matrix<std::complex<double>> ifft(Matrix<std::complex<double>> m) {
-  ifft_inplace(m);
-  return m;
+template <Scalar T> auto ifft(const Matrix<T> &m) -> Matrix<complex_type_t<T>> {
+  using C = complex_type_t<T>;
+  Matrix<C> out(m.rows(), m.cols());
+  for (std::size_t i = 0; i < m.rows(); ++i) {
+    for (std::size_t j = 0; j < m.cols(); ++j) {
+      out[i][j] = static_cast<C>(m[i][j]);
+    }
+  }
+  ifft_inplace(out);
+  return out;
 }
-
 }; // namespace selus

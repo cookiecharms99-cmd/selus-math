@@ -1,6 +1,6 @@
 #pragma once
+#include "template_settings.hpp"
 #include "vector.hpp"
-#include <concepts>
 #include <cstddef>
 #include <initializer_list>
 #include <iostream>
@@ -244,12 +244,13 @@ Vector<T> operator*(const Matrix<T> &m, const Vector<T> &v) {
   }
   return result;
 }
-template <Scalar T> auto frobenius_norm(const Matrix<T> &m) {
-  auto result = 0;
+template <Scalar T> auto frobenius_norm(const Matrix<T> &m) -> real_type_t<T> {
+  using R = real_type_t<T>;
+  R result{0};
   for (std::size_t i = 0; i < m.rows(); ++i) {
     for (std::size_t j = 0; j < m.cols(); ++j) {
       if constexpr (is_complex<T>::value) {
-        result += (std::conj(m[i][j]) * (m[i][j])).real();
+        result += std::norm(m[i][j]);
       } else {
         result += (m[i][j]) * (m[i][j]);
       }
