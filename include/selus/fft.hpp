@@ -12,10 +12,10 @@ namespace selus {
 // Standard fourier transform into exp(ikx) form.
 // Makes a kernel matrix and computes the matrix product using our previous code
 // for Matrix and Vector objects! :D
-template <Scalar T> auto dft(Vector<T> x) -> Vector<complex_type_t<T>>;
+template <Scalar T> auto dft(const Vector<T> &x) -> Vector<complex_type_t<T>>;
 
 // Same idea but for an inverse transform!
-template <Scalar T> auto idft(Vector<T> x) -> Vector<complex_type_t<T>>;
+template <Scalar T> auto idft(const Vector<T> *x) -> Vector<complex_type_t<T>>;
 
 // Takes in an index and the total number of bits and reverses it
 // So say we had 4 on 4 bits. 0100 -> 0010. = 2. Meant for the in place radix
@@ -153,12 +153,6 @@ template <ComplexFloat C> void ifft_inplace(std::span<C> data) {
   for (auto &val : data) {
     val /= scale;
   }
-}
-
-// Create new fft'd vector
-template <ComplexFloat C> Vector<std::complex<double>> fft(Vector<C> v) {
-  fft_inplace(v.span()); // calls your existing span version on the copy!
-  return v;              // hands back the transformed Vector
 }
 
 template <Scalar T> auto fft(const Vector<T> &v) -> Vector<complex_type_t<T>> {

@@ -7,4 +7,28 @@ I'll play from hardware, with SIMD and cache stuff and up! :]
 
 I plan to leverage this engine for a future autograd implementation and a fluid dynamics library in library I'll work on (and other physics missions!)
 🍪
+
+## Current Position:
+
+**Updated 12-18-2026*
+
+Implemented Matrix and Vector objects.
+
+Vector is uses std::vector for its data.
+
+Matrix uses a flattened std::vector for its data :)
+
+FFT implements cooley-tukey method as standard.
+FFT in 2D applies FFT on rows, transposes, then FFT's on columns and transposes back.
+
+*Most Recent Change*
+- Implemented concepts for easier debugging and also so FFT works on Object<int> via promotion to Object<std::complex<double>> 
+- The same changes no longer enforce std::complex<double> within FFT'
+- fixed up test suite as fft_tests were not super meaningful.
+
+
+*Future Changes*
+- Applying our library to a physics simulation such as simulating a bose einstein condensate. 
+- Formalizing profiling and performance monitoring and storing the data for analysis!
+
 𝙔𝘼𝙔! ☾.°˖✧-´♡`-
