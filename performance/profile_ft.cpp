@@ -6,10 +6,10 @@
 #include <selus/matrix.hpp>
 #include <selus/vector.hpp>
 using namespace selus;
+using std::complex;
 using std::chrono::steady_clock;
-
 double test_dft(std::size_t N) {
-  Vector<std::complex<double>> v(N), u(N);
+  Vector<complex<double>> v(N), u(N);
 
   // Random values are usually better for benchmarking so the CPU
   // doesn't benefit from trivial zero-multiplications or predictable branches.

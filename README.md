@@ -25,6 +25,7 @@ FFT in 2D applies FFT on rows, transposes, then FFT's on columns and transposes 
 - Implemented concepts for easier debugging and also so FFT works on Object<int> via promotion to Object<std::complex<double>> 
 - The same changes no longer enforce std::complex<double> within FFT'
 - fixed up test suite as fft_tests were not super meaningful.
+- implemented a test comparing an fft on a vector with N^2 elements on an NxN matrix. Findings: some level of overhead but towards N = 1024, the overhead is barely noticeable :)
 
 
 *Future Changes*

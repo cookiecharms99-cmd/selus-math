@@ -6,49 +6,6 @@
 #include <numbers>
 namespace selus {
 
-// Prototypes for reading!
-//
-
-// Standard fourier transform into exp(ikx) form.
-// Makes a kernel matrix and computes the matrix product using our previous code
-// for Matrix and Vector objects! :D
-template <Scalar T> auto dft(const Vector<T> &x) -> Vector<complex_type_t<T>>;
-
-// Same idea but for an inverse transform!
-template <Scalar T> auto idft(const Vector<T> *x) -> Vector<complex_type_t<T>>;
-
-// Takes in an index and the total number of bits and reverses it
-// So say we had 4 on 4 bits. 0100 -> 0010. = 2. Meant for the in place radix
-// swapping fft
-inline std::size_t bit_reversed(std::size_t idx, std::size_t bits);
-
-// Operates on the data itself in place!
-template <ComplexFloat C>
-void fft_inplace(std::span<C> data, bool inverse = false);
-
-// Wrapper which operates on a Vector object, by operating on its data in place
-// and creating a new vector
-
-template <Scalar T> auto fft(const Vector<T> &v) -> Vector<complex_type_t<T>>;
-
-// inverse version (just a wrapper hehe)
-template <ComplexFloat C> void ifft_inplace(std::span<C> data);
-
-// vector wrapper version
-template <Scalar T> auto ifft(Vector<T> &v) -> Vector<complex_type_t<T>>;
-
-// 2D fft! :D
-// not sure if should call it fft overloaded or a separate fft2
-template <ComplexFloat C> void fft_inplace(Matrix<C> &m);
-
-// Similarly an inverse version!
-template <ComplexFloat C> void ifft_inplace(Matrix<C> &m);
-
-// Create copy matrix fft
-template <Scalar T> auto fft(const Matrix<T> &m) -> Matrix<complex_type_t<T>>;
-
-// Create copy matrix ifft
-template <Scalar T> auto ifft(const Matrix<T> &m) -> Matrix<complex_type_t<T>>;
 // ------------------------------------ Implementations
 template <Scalar T> auto dft(const Vector<T> &x) -> Vector<complex_type_t<T>> {
   using C = complex_type_t<T>;
@@ -106,7 +63,8 @@ inline std::size_t bit_reversed(std::size_t idx, std::size_t bits) {
   }
   return rev;
 }
-template <ComplexFloat C> void fft_inplace(std::span<C> data, bool inverse) {
+template <ComplexFloat C>
+void fft_inplace(std::span<C> data, bool inverse = false) {
   using R = real_type_t<C>;
   std::size_t n = data.size();
   if (!std::has_single_bit(n)) {

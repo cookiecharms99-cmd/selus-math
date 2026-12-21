@@ -1,14 +1,5 @@
-# Ignore everything!
-*
+# Ignore compiled binaries
+build/
+# Ignore scratchwork & nonsense
+scratchwork/
 
-# Do not ignore directories!
-!*/
-
-# Do not ignore actual work
-
-!*.c
-!*.cpp
-!*.hpp
-!*.h
-!*.md
-!.gitignore
