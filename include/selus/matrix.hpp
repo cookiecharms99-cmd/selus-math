@@ -167,7 +167,16 @@ public:
     }
     return result;
   }
-
+  void transpose_inplace() {
+    if (n_rows != n_cols) {
+      throw std::invalid_argument("req square matrix for inplace tranpsoe!!");
+    }
+    for (std::size_t r{0}; r < n_rows; ++r) {
+      for (std::size_t c{r + 1}; c < n_cols; ++c) {
+        std::swap((*this)[r][c], (*this)[c][r]);
+      }
+    }
+  }
   std::size_t rows() const { return n_rows; }
   std::size_t cols() const { return n_cols; }
   const std::vector<T> &data() const { return elements; }
@@ -189,7 +198,8 @@ public:
     }
   }
 
-  // TODO: determinant(), trace(), eigenvalues/vectors
+  // TODO: determinant(), trace(), eigenvalues/vector
+
 }; // namespace selus
 
 // Free binary operators ------------------------------------------------------
@@ -259,4 +269,61 @@ template <Scalar T> auto frobenius_norm(const Matrix<T> &m) -> real_type_t<T> {
   return std::sqrt(result);
 }
 
+template <Scalar T>
+Matrix<T> cofactor(const Matrix<T> &m, std::size_t r_skip, std::size_t c_skip) {
+  // helper function for determinant and well other things!
+  // TODO: this explodes! Optimize later :3
+  std::size_t rows_0 = m.rows(), cols_0 = m.cols();
+  Matrix<T> C(rows_0 - 1, cols_0 - 1); // allocate result matrix!
+  // naive copy loop!
+  for (std::size_t r{0}; r < rows_0; ++r) {
+    if (r == r_skip)
+      continue;
+    for (std::size_t c{0}; c < cols_0; ++c) {
+      if (c == c_skip)
+        continue;
+      int c_delta = 0, r_delta = 0;
+      if (r > r_skip) {
+        r_delta = 1;
+      }
+      if (c > c_skip) {
+        c_delta = 1;
+      }
+      C[r - r_delta][c - c_delta] = m[r][c];
+    }
+  }
+  return C;
+}
+
+template <Scalar T> T determinant(const Matrix<T> &m) {
+  // naive recursion!
+  // todo: optimize!
+  std::size_t m_r = m.rows(), m_c = m.cols();
+  if (m_r != m_c) {
+    throw std::invalid_argument("must be square pls!\n");
+  }
+  if (m_r == 0) {
+    return T{1};
+    // it does nothing to the object in the space per se no objects are
+    // distinguishable
+  }
+  if ((m_r == 1) && (m_c == 1)) {
+    return m[0][0];
+  }
+  T result{0};
+  int sign = 1;
+  for (std::size_t i = 0; i < m_c; ++i) {
+    result += static_cast<T>(sign) * m[0][i] * determinant(cofactor(m, 0, i));
+    sign = -sign;
+  }
+  return result;
+}
+template <Scalar T> T trace(const Matrix<T> &m) {
+  std::size_t stop = std::min({m.rows(), m.cols()});
+  T trace{0};
+  for (std::size_t j = 0; j < stop; ++j) {
+    trace += m[j][j];
+  }
+  return trace;
+}
 } // namespace selus
