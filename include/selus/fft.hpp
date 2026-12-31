@@ -144,11 +144,11 @@ template <ComplexFloat C> void fft_inplace(Matrix<C> &m) {
     // aha since i wish to call fft perhaps it makes sense
     fft_inplace(m[i]);
   }
-  m.transpose_inplace();
+  m.transpose_inplace_blocked();
   for (std::size_t j = 0; j < c; ++j) {
     fft_inplace(m[j]);
   }
-  m.transpose_inplace();
+  m.transpose_inplace_blocked();
 }
 
 template <ComplexFloat C> void ifft_inplace(Matrix<C> &m) {
@@ -161,11 +161,11 @@ template <ComplexFloat C> void ifft_inplace(Matrix<C> &m) {
     // aha since i wish to call fft perhaps it makes sense
     ifft_inplace(m[i]);
   }
-  m.transpose_inplace();
+  m.transpose_inplace_blocked();
   for (std::size_t j = 0; j < c; ++j) {
     ifft_inplace(m[j]);
   }
-  m.transpose_inplace();
+  m.transpose_inplace_blocked();
 }
 template <Scalar T> auto fft(const Matrix<T> &m) -> Matrix<complex_type_t<T>> {
   using C = complex_type_t<T>;

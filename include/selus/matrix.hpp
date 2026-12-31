@@ -1,6 +1,7 @@
 #pragma once
 #include "template_settings.hpp"
 #include "vector.hpp"
+#include <algorithm>
 #include <cstddef>
 #include <initializer_list>
 #include <iostream>
@@ -167,6 +168,9 @@ public:
     }
     return result;
   }
+
+  // Optimization: process in 16x16 blocks for cache locality!
+
   void transpose_inplace() {
     if (n_rows != n_cols) {
       throw std::invalid_argument("req square matrix for inplace tranpsoe!!");
@@ -183,6 +187,37 @@ public:
 
   std::size_t flat_idx(std::size_t row, std::size_t col) const {
     return n_cols * row + col;
+  }
+
+  template <std::size_t B = 16> void transpose_inplace_blocked() {
+    if (n_rows != n_cols)
+      throw std::invalid_argument(
+          "req square matrix for inplace transpose!!\n");
+
+    std::size_t n = n_rows;
+    for (std::size_t br = 0; br < n; br += B) {
+      std::size_t r_end = std::min({br + B, n});
+      for (std::size_t bc = br; bc < n; bc += B) {
+        std::size_t c_end = std::min({bc + B, n});
+        // if on a diagonal block, swap inside of it, and only do the upper
+        // triangle!
+        if (br == bc) {
+          for (std::size_t r = br; r < r_end; ++r) {
+            for (std::size_t c = r + 1; c < c_end; ++c) {
+              std::swap((*this)[r][c], (*this)[c][r]);
+            }
+          }
+        }
+        // otherwise, block swap to the other block! :D
+        else {
+          for (std::size_t r = br; r < r_end; ++r) {
+            for (std::size_t c = bc; c < c_end; ++c) {
+              std::swap((*this)[r][c], (*this)[c][r]);
+            }
+          }
+        }
+      }
+    }
   }
 
   void print_matrix() const {
