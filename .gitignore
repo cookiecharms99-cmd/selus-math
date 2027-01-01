@@ -3,3 +3,10 @@ build/
 # Ignore scratchwork & nonsense
 scratchwork/
 
+# Python stuffs :3 
+#
+*pycache*
+*__marimo__*/*
+.ipynb_checkpoints/*
+*.venv*/*
+*pytest*cache*

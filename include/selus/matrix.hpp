@@ -189,7 +189,7 @@ public:
     return n_cols * row + col;
   }
 
-  template <std::size_t B = 16> void transpose_inplace_blocked() {
+  template <std::size_t B = 8> void transpose_inplace_blocked() {
     if (n_rows != n_cols)
       throw std::invalid_argument(
           "req square matrix for inplace transpose!!\n");
@@ -233,7 +233,176 @@ public:
     }
   }
 
-  // TODO: determinant(), trace(), eigenvalues/vector
+  // Helper struct for LU decomposition! :3
+  struct LU {
+    Matrix<T> lu;
+    std::vector<std::size_t> perm_vec;
+    int sign = 1;
+    bool singular = false;
+  };
+
+  LU lu_decompose() const {
+    if (n_rows != n_cols)
+      throw std::invalid_argument("must be square matrix pls :(\n");
+    const std::size_t n = n_rows;
+    LU result{Matrix<T>(*this), std::vector<std::size_t>(n), 1, false};
+
+    for (std::size_t i = 0; i < n; ++i)
+      result.perm_vec[i] = i;
+
+    // Now loop through column vectors c_i of LU's lower half (copied as A rn).
+    for (std::size_t col = 0; col < n; ++col) {
+      std::size_t pivot_row = col;
+      auto max_val = std::abs(result.lu[col][col]);
+      for (std::size_t row = col + 1; row < n; ++row) {
+        auto val = std::abs(result.lu[row][col]);
+        if (val > max_val) {
+          max_val = val;
+          pivot_row = row;
+        }
+      }
+      // now we have the max of this column, and have identified the pivot row!
+
+      if (max_val == decltype(max_val){0}) {
+        result.singular = true;
+        return result;
+      }
+
+      // If need to swap, swap! (entire thing throughout!)
+      if (pivot_row != col) {
+        for (std::size_t c = 0; c < n; ++c)
+          std::swap(result.lu[col][c], result.lu[pivot_row][c]);
+
+        // mark the permutation!
+        std::swap(result.perm_vec[col], result.perm_vec[pivot_row]);
+        result.sign = -result.sign;
+      }
+      // now uh i don't follow lol
+      const T pivot = result.lu[col][col]; // Q: why const for local almost
+                                           // literal value thingies?
+      for (std::size_t row = col + 1; row < n; ++row) {
+        const T factor =
+            result.lu[row][col] / pivot; // hm normalize by this max?
+        result.lu[row][col] = factor;
+        for (std::size_t c = col + 1; c < n; ++c) {
+          result.lu[row][c] -= factor * result.lu[col][c];
+        }
+      }
+    }
+    return result;
+  }
+
+  // TODO: eigenvalues/vector
+  T determinant() const {
+    // Lu decomposition! Idea, get the LU decomposition and just product :3
+
+    if (n_rows != n_cols)
+      throw std::invalid_argument("cannot take det of a nonsquare sowwy :(\n");
+    std::size_t n = n_rows;
+    if (n == 0)
+      return T{1};
+
+    if (n == 1)
+      return (*this)[0][0];
+    if (n == 2)
+      return (((*this)[0][0] * (*this)[1][1]) -
+              ((*this)[1][0] * (*this)[0][1]));
+
+    LU f = lu_decompose();
+    if (f.singular)
+      return T{0};
+
+    T det = static_cast<T>(f.sign);
+    for (std::size_t i = 0; i < n; ++i) {
+      det *= f.lu[i][i];
+    }
+    return det;
+  }
+  Vector<T> solve_lu(const LU &f, const Vector<T> &b) const {
+    // Solve Ax = B using previously computed LU decomposition!
+    const std::size_t n = f.lu.n_rows;
+    if (b.size() != n)
+      throw std::invalid_argument("solve_lu: dimension mismatch");
+
+    if (f.singular)
+      throw std::runtime_error("solve_lu: matrix is singular");
+
+    // apply the permutation
+    Vector<T> y(n);
+    for (std::size_t i = 0; i < n; ++i) {
+      T sum = b[f.perm_vec[i]];
+      for (std::size_t j = 0; j < n; ++j) {
+        sum -= f.lu[i][j] * y[j];
+      }
+      y[i] = sum;
+    }
+    // 2. Back-substitute U*x = y
+    Vector<T> x(n);
+    for (std::size_t i = n; i-- > 0;) {
+      T sum = y[i];
+      for (std::size_t j = i + 1; j < n; ++j) {
+        sum -= f.lu[i][j] * x[j];
+      }
+      x[i] = sum / f.lu[i][i];
+    }
+
+    return x;
+  }
+
+  // Public wrapper
+  Vector<T> solve(const Vector<T> &b) const {
+    return solve_lu(lu_decompose(), b);
+  }
+
+  Matrix<T> inverse_lu(const LU &f) const {
+    if (f.singular)
+      throw std::invalid_argument("cannot invert a singular matrix sowwy :3\n");
+    if (n_rows != n_cols)
+      throw std::invalid_argument("must be sq pls\n");
+
+    const std::size_t n = n_rows;
+    Matrix<T> inv(n, n);
+    Vector<T> e(n);
+
+    for (std::size_t j = 0; j < n; ++j) {
+      e[j] = T{1};
+      Vector<T> col = solve_lu(f, e);
+      for (std::size_t i = 0; i < n; ++i) {
+        inv[i][j] = col[i];
+      }
+    }
+    return inv;
+  }
+
+  Matrix<T> cofactor_matrix_lu(const LU &f) const {
+    if (n_rows != n_cols) {
+      throw std::invalid_argument("cofactor_matrix requires a square matrix");
+    }
+    const std::size_t n = n_rows;
+    if (f.singular) {
+      throw std::runtime_error(
+          "cofactor_matrix: singular matrix not yet handled");
+    }
+
+    T det = static_cast<T>(f.sign);
+    for (std::size_t i = 0; i < n; ++i) {
+      det *= f.lu[i][i];
+    }
+
+    Matrix<T> cof(n, n);
+    Vector<T> e(n, T{0});
+
+    for (std::size_t j = 0; j < n; ++j) {
+      e[j] = T{1};
+      Vector<T> col = solve_lu(f, e);
+      for (std::size_t i = 0; i < n; ++i) {
+        cof[j][i] = det * col[i];
+      }
+      e[j] = T{0};
+    }
+
+    return cof;
+  }
 
 }; // namespace selus
 
@@ -330,29 +499,6 @@ Matrix<T> cofactor(const Matrix<T> &m, std::size_t r_skip, std::size_t c_skip) {
   return C;
 }
 
-template <Scalar T> T determinant(const Matrix<T> &m) {
-  // naive recursion!
-  // todo: optimize!
-  std::size_t m_r = m.rows(), m_c = m.cols();
-  if (m_r != m_c) {
-    throw std::invalid_argument("must be square pls!\n");
-  }
-  if (m_r == 0) {
-    return T{1};
-    // it does nothing to the object in the space per se no objects are
-    // distinguishable
-  }
-  if ((m_r == 1) && (m_c == 1)) {
-    return m[0][0];
-  }
-  T result{0};
-  int sign = 1;
-  for (std::size_t i = 0; i < m_c; ++i) {
-    result += static_cast<T>(sign) * m[0][i] * determinant(cofactor(m, 0, i));
-    sign = -sign;
-  }
-  return result;
-}
 template <Scalar T> T trace(const Matrix<T> &m) {
   std::size_t stop = std::min({m.rows(), m.cols()});
   T trace{0};
@@ -361,4 +507,5 @@ template <Scalar T> T trace(const Matrix<T> &m) {
   }
   return trace;
 }
+
 } // namespace selus
